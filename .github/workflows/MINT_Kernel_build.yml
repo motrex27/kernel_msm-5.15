@@ -597,6 +597,15 @@ jobs:
         working-directory: ./${{ env.kernelDir }}/${{ env.kernelName }}
         run: |
           curl -sL "https://raw.githubusercontent.com/ravindu644/Droidspaces-OSS/main/Documentation/resources/kernel-patches/GKI/below-kernel-6.12/001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch" | git apply -v --ignore-whitespace
+          # Enable the kernel options Droidspaces probes for. The kABI patch
+          # above only keeps the ABI safe for these options; without them the
+          # app reports "no kernel support". Set per the droidspaces.org GKI
+          # guide and WildKernels' proven list.
+          DEFCONFIG_PATH="arch/arm64/configs/${{ env.DEFCONFIG_NAME }}"
+          for OPT in SYSVIPC POSIX_MQUEUE IPC_NS PID_NS DEVTMPFS USER_NS BINFMT_MISC NETFILTER_XT_MATCH_ADDRTYPE IP6_NF_NAT IP6_NF_TARGET_MASQUERADE MACVLAN TMPFS_XATTR TMPFS_POSIX_ACL; do
+            sed -i "/^CONFIG_${OPT}=/d; /^# CONFIG_${OPT} is not set/d" "$DEFCONFIG_PATH"
+            echo "CONFIG_${OPT}=y" >> "$DEFCONFIG_PATH"
+          done
 
           echo "🎉 Droidspaces setup complete!"
       
